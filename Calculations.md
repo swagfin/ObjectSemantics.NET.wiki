@@ -9,7 +9,7 @@ You can use function names with or without leading underscores.
 | Function | Purpose | Example |
 | --- | --- | --- |
 | `sum(path)` | Sum numeric values in a path | `{{ __sum(Customer.Payments.Amount):N2 }}` |
-| `avg(path)` | Average numeric values in a path | `{{ _avg(Customer.Payments.PaidAmount):N2 }}` |
+| `avg(path)` | Average numeric values in a path | `{{ __avg(Customer.Payments.PaidAmount):N2 }}` |
 | `count(path)` | Count non-null values in a path | `{{ __count(Customer.Payments.Amount) }}` |
 | `min(path)` | Minimum numeric value in a path | `{{ __min(Customer.Payments.Amount):N2 }}` |
 | `max(path)` | Maximum numeric value in a path | `{{ __max(Customer.Payments.Amount):N2 }}` |
