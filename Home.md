@@ -4,56 +4,118 @@ Fast, readable object-to-template mapping for .NET applications.
 
 ObjectSemantics.NET helps you build email, SMS, receipt, invoice, and notification templates from your domain objects with minimal code.
 
-## Start Here
+# Getting Started
 
-| Guide | Purpose |
-| --- | --- |
-| [Getting Started](Getting-Started.md) | Install, map first template, use options |
-| [Template Syntax](Template-Syntax.md) | Placeholders, nested paths, loops, if/else, formatting |
-| [Calculations](Calculations.md) | `sum`, `avg`, `count`, `min`, `max`, `calc` |
-| [Recipes](Recipes.md) | Real-world email/message patterns |
-| [Troubleshooting](Troubleshooting.md) | Fix unresolved values, empty outputs, formatting issues |
+## 1. Install
 
-## Quick Example
+```powershell
+Install-Package ObjectSemantics.NET
+```
+
+## 2. Basic Mapping
 
 ```csharp
 using ObjectSemantics.NET;
 
-public class QuickCustomer
+public class Person
 {
     public string Name { get; set; }
+    public int Age { get; set; }
 }
 
-public class QuickOrder
-{
-    public string Number { get; set; }
-    public QuickCustomer Customer { get; set; }
-    public decimal Total { get; set; }
-}
-
-var order = new QuickOrder
-{
-    Number = "ORD-1001",
-    Customer = new QuickCustomer { Name = "Jane Doe" },
-    Total = 2900m
-};
-
-string template = "Order {{ Number }} for {{ Customer.Name }} is {{ Total:N2 }}";
-string result = order.Map(template);
-// Order ORD-1001 for Jane Doe is 2,900.00
+var person = new Person { Name = "John", Age = 30 };
+string result = person.Map("Hi {{ Name }}, age {{ Age }}");
+// Hi John, age 30
 ```
 
-## What You Can Do
+You can also map from the template side:
 
-- Map direct properties: `{{ Name }}`
-- Map nested properties: `{{ Customer.BankingDetail.BankName }}`
-- Loop collections: `{{ #foreach(Items) }}...{{ #endforeach }}`
-- Evaluate conditions: `{{ #if(IsPaid == true) }}...{{ #endif }}`
-- Format values: `{{ Amount:N2 }}`, `{{ Name:uppercase }}`
-- Run calculations: `{{ __sum(Payments.Amount):N2 }}`, `{{ __calc(PaidAmount - CreditLimit):N2 }}`
+```csharp
+string result = "Hi {{ Name }}".Map(person);
+```
 
-## Notes
+## 3. Nested Property Mapping
 
-- Regular unknown placeholders stay unresolved so template authors can see them, for example: `{{ UnknownProp }}`.
-- Calculation expressions (`sum/avg/count/min/max/calc`) return empty on invalid or unknown paths.
-- Null sources/properties in calculation paths return zero.
+```csharp
+public class Customer
+{
+    public string CompanyName { get; set; }
+}
+
+public class Payment
+{
+    public decimal Amount { get; set; }
+    public Customer Customer { get; set; }
+}
+
+var payment = new Payment
+{
+    Amount = 100000000m,
+    Customer = new Customer { CompanyName = "CRUDSOFT TECHNOLOGIES" }
+};
+
+string result = payment.Map("Paid {{ Amount:N2 }} by {{ Customer.CompanyName }}");
+// Paid 100,000,000.00 by CRUDSOFT TECHNOLOGIES
+```
+
+## 4. Additional Parameters
+
+Pass runtime values that are not on your model:
+
+```csharp
+public class MessageItem
+{
+    public string Name { get; set; }
+    public int Qty { get; set; }
+}
+
+public class MessageModel
+{
+    public string Name { get; set; }
+    public bool IsPaid { get; set; }
+    public List<MessageItem> Items { get; set; } = new List<MessageItem>();
+}
+
+var model = new MessageModel { Name = "Jane" };
+var extra = new Dictionary<string, object>
+{
+    ["AppName"] = "ObjectSemantics.NET",
+    ["Meta.Channel"] = "EMAIL"
+};
+
+string result = model.Map("{{ Name }} via {{ Meta.Channel }} in {{ AppName }}", extra);
+```
+
+## 5. XML Escaping Option
+
+Use `TemplateMapperOptions` when rendering XML-safe output:
+
+```csharp
+var model = new MessageModel { Name = "Tom & Jerry <Ltd>" };
+string result = model.Map("{{ Name }}", null, new TemplateMapperOptions
+{
+    XmlCharEscaping = true
+});
+// Tom &amp; Jerry &lt;Ltd&gt;
+```
+
+## 6. First Loop and Condition
+
+```csharp
+var model = new MessageModel
+{
+    Name = "John",
+    IsPaid = true,
+    Items = new List<MessageItem>
+    {
+        new MessageItem { Name = "Keyboard", Qty = 1 },
+        new MessageItem { Name = "Mouse", Qty = 2 }
+    }
+};
+
+string template = @"Status: {{ #if(IsPaid == true) }}PAID{{ #else }}UNPAID{{ #endif }}
+{{ #foreach(Items) }}- {{ Qty }} x {{ Name }}
+{{ #endforeach }}";
+
+string result = model.Map(template);
+```
